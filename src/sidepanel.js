@@ -19,6 +19,9 @@ const chatInput = document.getElementById('chatInput');
 const askBtn = document.getElementById('askBtn');
 const stopBtn = document.getElementById('stopBtn');
 const resetBtn = document.getElementById('resetBtn');
+const themeBtn = document.getElementById('themeBtn');
+// The copy button also holds an icon: its feedback only rewrites the label
+const copyLabelEl = copyBtn.querySelector('.btn-label');
 
 // The panel is only a view: the summarization runs in the offscreen document
 // (see offscreen.js), which queues jobs and survives the panel closing and
@@ -31,6 +34,65 @@ const resetBtn = document.getElementById('resetBtn');
 // action popup (sidepanel.html?mode=popup, set by background.js).
 const IS_POPUP = new URLSearchParams(location.search).get('mode') === 'popup';
 document.body.classList.toggle('popup', IS_POPUP);
+
+// --- Theme ---
+// Three modes, cycled by #themeBtn: system (no choice stored: the panel
+// follows color-scheme: light dark), light and dark (forced via
+// <html data-theme>). A choice is stored in chrome.storage.sync and mirrored
+// in localStorage, which is read synchronously here so the panel doesn't
+// flash the other theme on open; going back to system removes both.
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+const THEME_NAMES = { system: 'System', light: 'Light', dark: 'Dark' };
+let themeChoice = null;
+
+function systemTheme() {
+  return systemDark.matches ? 'dark' : 'light';
+}
+
+// From system the first click always changes what is on screen (the theme
+// opposite to the system's), then the other theme, then back to system.
+function nextTheme() {
+  const opposite = systemTheme() === 'dark' ? 'light' : 'dark';
+  if (!themeChoice) return opposite;
+  return themeChoice === opposite ? systemTheme() : null;
+}
+
+function applyTheme(choice) {
+  themeChoice = choice === 'light' || choice === 'dark' ? choice : null;
+  const root = document.documentElement;
+  if (themeChoice) root.dataset.theme = themeChoice;
+  else delete root.dataset.theme;
+  try {
+    if (themeChoice) localStorage.setItem('theme', themeChoice);
+    else localStorage.removeItem('theme');
+  } catch {}
+  const mode = themeChoice ?? 'system';
+  const next = nextTheme() ?? 'system';
+  const current = mode === 'system' ? `System (${systemTheme()})` : THEME_NAMES[mode];
+  const label = `Theme: ${current}. Switch to ${THEME_NAMES[next].toLowerCase()} theme`;
+  themeBtn.dataset.mode = mode;
+  themeBtn.setAttribute('aria-label', label);
+  themeBtn.title = label;
+}
+
+try {
+  applyTheme(localStorage.getItem('theme'));
+} catch {
+  applyTheme(null);
+}
+// The system setting changes the label (and the cycle) in every mode
+systemDark.addEventListener('change', () => applyTheme(themeChoice));
+
+async function restoreTheme() {
+  const { theme } = await chrome.storage.sync.get('theme');
+  applyTheme(theme);
+}
+
+themeBtn.addEventListener('click', () => {
+  const next = nextTheme();
+  applyTheme(next);
+  (next ? chrome.storage.sync.set({ theme: next }) : chrome.storage.sync.remove('theme')).catch(() => {});
+});
 
 const ACCESS_HINT = 'Click the Distila icon in the toolbar (or in the Extensions menu) to use Distila on this page.';
 const RESTRICTED_MSG = "Distila can't summarize this page.";
@@ -297,11 +359,11 @@ function renderSummary() {
   setWarning(job && job.status !== 'error' && !isStarting ? job.warning : null);
   // Rewriting identical text would drop the user's selection in the summary
   if (outputEl.textContent !== output) outputEl.textContent = output;
-  copyBtn.style.display = output ? 'block' : 'none';
+  copyBtn.style.display = output ? 'flex' : 'none';
   summarizeBtn.disabled = !canStart;
   // Hiding the focused Cancel would drop keyboard focus to the page body
   if (!canCancel && document.activeElement === cancelBtn) summarizeBtn.focus();
-  cancelBtn.style.display = canCancel ? 'block' : 'none';
+  cancelBtn.style.display = canCancel ? 'flex' : 'none';
   cancelBtn.disabled = cancelling.has(tabId);
   setStatus(status);
 }
@@ -361,10 +423,10 @@ function renderChat() {
   chatInput.disabled = !url || chatAvailability === 'no-api' || chatAvailability === 'unavailable';
   // Hiding the focused Stop would drop keyboard focus to the page body
   if (!canStop && document.activeElement === stopBtn) chatInput.focus();
-  askBtn.style.display = canStop ? 'none' : 'block';
-  stopBtn.style.display = canStop ? 'block' : 'none';
+  askBtn.style.display = canStop ? 'none' : 'flex';
+  stopBtn.style.display = canStop ? 'flex' : 'none';
   stopBtn.disabled = chatCancelling.has(tabId);
-  resetBtn.style.display = chat?.messages?.length ? 'inline-block' : 'none';
+  resetBtn.style.display = chat?.messages?.length ? 'flex' : 'none';
   resetBtn.disabled = active || isStarting;
   setChatStatus(status);
 }
@@ -447,6 +509,10 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'sync' && changes.filters) {
     restoreFilters();
+  }
+  // Panels of other windows follow the switch too
+  if (area === 'sync' && changes.theme) {
+    applyTheme(changes.theme.newValue);
   }
   if (area !== 'session') return;
 
@@ -547,6 +613,7 @@ async function probeChatModel() {
 
 restoreFilters();
 restorePanel();
+restoreTheme();
 probeChatModel();
 refresh();
 
@@ -655,8 +722,8 @@ copyBtn.addEventListener('click', async () => {
     // One pending reset at a time: the panel is long-lived, so a label left
     // at 'Copied' by overlapping clicks would stick for every later summary.
     clearTimeout(copyTimer);
-    copyBtn.textContent = 'Copied ✔';
-    copyTimer = setTimeout(() => (copyBtn.textContent = COPY_LABEL), 1500);
+    copyLabelEl.textContent = 'Copied';
+    copyTimer = setTimeout(() => (copyLabelEl.textContent = COPY_LABEL), 1500);
   } catch (err) {
     setStatus(`Unable to copy: ${err.message || err}`);
   }

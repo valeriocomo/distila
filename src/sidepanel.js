@@ -36,12 +36,26 @@ const IS_POPUP = new URLSearchParams(location.search).get('mode') === 'popup';
 document.body.classList.toggle('popup', IS_POPUP);
 
 // --- Theme ---
-// Without a choice the panel follows the system setting (color-scheme: light
-// dark); a choice forces one via <html data-theme>. It is stored in
-// chrome.storage.sync and mirrored in localStorage, which is read
-// synchronously here so the panel doesn't flash the other theme on open.
+// Three modes, cycled by #themeBtn: system (no choice stored: the panel
+// follows color-scheme: light dark), light and dark (forced via
+// <html data-theme>). A choice is stored in chrome.storage.sync and mirrored
+// in localStorage, which is read synchronously here so the panel doesn't
+// flash the other theme on open; going back to system removes both.
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
+const THEME_NAMES = { system: 'System', light: 'Light', dark: 'Dark' };
 let themeChoice = null;
+
+function systemTheme() {
+  return systemDark.matches ? 'dark' : 'light';
+}
+
+// From system the first click always changes what is on screen (the theme
+// opposite to the system's), then the other theme, then back to system.
+function nextTheme() {
+  const opposite = systemTheme() === 'dark' ? 'light' : 'dark';
+  if (!themeChoice) return opposite;
+  return themeChoice === opposite ? systemTheme() : null;
+}
 
 function applyTheme(choice) {
   themeChoice = choice === 'light' || choice === 'dark' ? choice : null;
@@ -52,10 +66,11 @@ function applyTheme(choice) {
     if (themeChoice) localStorage.setItem('theme', themeChoice);
     else localStorage.removeItem('theme');
   } catch {}
-  const current = themeChoice ?? (systemDark.matches ? 'dark' : 'light');
-  const next = current === 'dark' ? 'light' : 'dark';
-  const label = `Switch to ${next} theme`;
-  themeBtn.dataset.next = next;
+  const mode = themeChoice ?? 'system';
+  const next = nextTheme() ?? 'system';
+  const current = mode === 'system' ? `System (${systemTheme()})` : THEME_NAMES[mode];
+  const label = `Theme: ${current}. Switch to ${THEME_NAMES[next].toLowerCase()} theme`;
+  themeBtn.dataset.mode = mode;
   themeBtn.setAttribute('aria-label', label);
   themeBtn.title = label;
 }
@@ -65,7 +80,7 @@ try {
 } catch {
   applyTheme(null);
 }
-// While following the system, keep the switch's icon and label in step
+// The system setting changes the label (and the cycle) in every mode
 systemDark.addEventListener('change', () => applyTheme(themeChoice));
 
 async function restoreTheme() {
@@ -74,9 +89,9 @@ async function restoreTheme() {
 }
 
 themeBtn.addEventListener('click', () => {
-  const next = themeBtn.dataset.next;
+  const next = nextTheme();
   applyTheme(next);
-  chrome.storage.sync.set({ theme: next }).catch(() => {});
+  (next ? chrome.storage.sync.set({ theme: next }) : chrome.storage.sync.remove('theme')).catch(() => {});
 });
 
 const ACCESS_HINT = 'Click the Distila icon in the toolbar (or in the Extensions menu) to use Distila on this page.';

@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.5.0](https://github.com/valeriocomo/distila/compare/v1.4.0...v1.5.0) (2026-12-07)
+
+
+### Features
+
+* **ui:** restyle side panel with brand palette ([#36](https://github.com/valeriocomo/distila/issues/36)) ([4d64c64](https://github.com/valeriocomo/distila/commit/4d64c6424aec5b1ccb290078ea9ad70173fb1784))
+
+
+### Bug Fixes
+
+* **chat:** reply using the same language of the question ([#33](https://github.com/valeriocomo/distila/issues/33)) ([accfabe](https://github.com/valeriocomo/distila/commit/accfabe8c41d1c607ae98bafed022c0cfe18b273))
+
 ## [1.4.0](https://github.com/valeriocomo/distila/compare/v1.3.0...v1.4.0) (2026-11-18)
 
 

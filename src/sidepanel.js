@@ -19,6 +19,7 @@ const chatInput = document.getElementById('chatInput');
 const askBtn = document.getElementById('askBtn');
 const stopBtn = document.getElementById('stopBtn');
 const resetBtn = document.getElementById('resetBtn');
+const themeBtn = document.getElementById('themeBtn');
 // The copy button also holds an icon: its feedback only rewrites the label
 const copyLabelEl = copyBtn.querySelector('.btn-label');
 
@@ -33,6 +34,50 @@ const copyLabelEl = copyBtn.querySelector('.btn-label');
 // action popup (sidepanel.html?mode=popup, set by background.js).
 const IS_POPUP = new URLSearchParams(location.search).get('mode') === 'popup';
 document.body.classList.toggle('popup', IS_POPUP);
+
+// --- Theme ---
+// Without a choice the panel follows the system setting (color-scheme: light
+// dark); a choice forces one via <html data-theme>. It is stored in
+// chrome.storage.sync and mirrored in localStorage, which is read
+// synchronously here so the panel doesn't flash the other theme on open.
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+let themeChoice = null;
+
+function applyTheme(choice) {
+  themeChoice = choice === 'light' || choice === 'dark' ? choice : null;
+  const root = document.documentElement;
+  if (themeChoice) root.dataset.theme = themeChoice;
+  else delete root.dataset.theme;
+  try {
+    if (themeChoice) localStorage.setItem('theme', themeChoice);
+    else localStorage.removeItem('theme');
+  } catch {}
+  const current = themeChoice ?? (systemDark.matches ? 'dark' : 'light');
+  const next = current === 'dark' ? 'light' : 'dark';
+  const label = `Switch to ${next} theme`;
+  themeBtn.dataset.next = next;
+  themeBtn.setAttribute('aria-label', label);
+  themeBtn.title = label;
+}
+
+try {
+  applyTheme(localStorage.getItem('theme'));
+} catch {
+  applyTheme(null);
+}
+// While following the system, keep the switch's icon and label in step
+systemDark.addEventListener('change', () => applyTheme(themeChoice));
+
+async function restoreTheme() {
+  const { theme } = await chrome.storage.sync.get('theme');
+  applyTheme(theme);
+}
+
+themeBtn.addEventListener('click', () => {
+  const next = themeBtn.dataset.next;
+  applyTheme(next);
+  chrome.storage.sync.set({ theme: next }).catch(() => {});
+});
 
 const ACCESS_HINT = 'Click the Distila icon in the toolbar (or in the Extensions menu) to use Distila on this page.';
 const RESTRICTED_MSG = "Distila can't summarize this page.";
@@ -450,6 +495,10 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'sync' && changes.filters) {
     restoreFilters();
   }
+  // Panels of other windows follow the switch too
+  if (area === 'sync' && changes.theme) {
+    applyTheme(changes.theme.newValue);
+  }
   if (area !== 'session') return;
 
   // Progress ticks and queue positions of other tabs' jobs don't change this
@@ -549,6 +598,7 @@ async function probeChatModel() {
 
 restoreFilters();
 restorePanel();
+restoreTheme();
 probeChatModel();
 refresh();
 

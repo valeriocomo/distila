@@ -4,185 +4,66 @@
 <meta charset="UTF-8">
 <title>Distila</title>
 <style>
+  /* Wordmark only; everything else uses the system font stack. */
+  @font-face {
+    font-family: "Poppins";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("fonts/poppins-700-latin.woff2") format("woff2");
+  }
+
+  /* Design tokens: light = proposal C, dark = proposal A (issue #35).
+     Every colour in this file comes from here. */
   :root {
     color-scheme: light dark;
+    --bg: light-dark(#FBF9F4, #0A2F3A);
+    --surface: light-dark(#FFFFFF, #0E4A52);
+    --brand: #0E4A52;
+    --on-brand: #F4EFE3;
+    --on-brand-dim: color-mix(in srgb, var(--on-brand) 80%, var(--brand));
+    --brand-border: #3B7078;
+    --text: light-dark(#0A2F3A, #F4EFE3);
+    --muted: light-dark(#4F6266, #A9BBB8);
+    --border: light-dark(#DDD5C3, #1F5E67);
+    --accent: #F2A65A;
+    --on-accent: #0A2F3A;
+    --accent-soft-bg: light-dark(#FBE5CC, #3A2F1A);
+    --accent-soft-fg: light-dark(#6B3A0A, #F2C38F);
+    --accent-soft-border: light-dark(#F2A65A, #6B5B2E);
+    --danger: light-dark(#A8321E, #F28B82);
+    --user-bg: light-dark(#0E4A52, #F2A65A);
+    --user-fg: light-dark(#F4EFE3, #0A2F3A);
+    --asst-bg: light-dark(#FFFCF6, #12454E);
+    --asst-border: light-dark(#E4DCCB, #12454E);
+    --copy: light-dark(#0E4A52, #F4EFE3);
+    --disabled-bg: light-dark(#E9E3D6, #1C4A52);
+    --disabled-fg: light-dark(#6B7A7D, #8FA5A3);
+    --focus: light-dark(#0E4A52, #F2A65A);
+    /* Streaming dots: amber only where it contrasts with the bubble */
+    --dots: light-dark(#0E4A52, #F2A65A);
   }
-  /* Side panel: fill the panel height, the output area takes the rest */
+
+  /* Side panel: fill the panel height, the active tab panel takes the rest */
   body {
     box-sizing: border-box;
     height: 100vh;
     display: flex;
     flex-direction: column;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    padding: 12px;
     margin: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+    background: var(--bg);
+    color: var(--text);
   }
   /* Popup fallback (sidepanel.html?mode=popup): popups size to their content */
   body.popup {
-    box-sizing: content-box;
     width: 360px;
     height: auto;
     display: block;
   }
-  h1 {
-    font-size: 15px;
-    margin: 0 0 10px;
-  }
   [hidden] {
     display: none !important;
-  }
-  /* Tabs: Chat | Summary. Each panel fills the remaining height. */
-  .tabs {
-    display: flex;
-    margin-bottom: 10px;
-    border-bottom: 1px solid light-dark(#dadce0, #5f6368);
-  }
-  .tabs button[role="tab"] {
-    flex: 1;
-    width: auto;
-    padding: 6px 8px;
-    background: transparent;
-    color: inherit;
-    border-radius: 0;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-  }
-  .tabs button[role="tab"][aria-selected="true"] {
-    color: light-dark(#1a73e8, #8ab4f8);
-    border-bottom-color: currentColor;
-    font-weight: 600;
-  }
-  .tabs button[role="tab"]:focus-visible {
-    outline: 2px solid light-dark(#1a73e8, #8ab4f8);
-    outline-offset: -2px;
-  }
-  [role="tabpanel"] {
-    flex: 1 1 auto;
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
-  body.popup [role="tabpanel"] {
-    display: block;
-  }
-  .row {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 10px;
-  }
-  select {
-    flex: 1;
-    padding: 4px;
-    font-size: 12px;
-  }
-  button {
-    width: 100%;
-    padding: 8px;
-    font-size: 13px;
-    border: none;
-    border-radius: 6px;
-    background: #1a73e8;
-    color: white;
-    cursor: pointer;
-  }
-  button:disabled {
-    background: #9aa0a6;
-    cursor: default;
-  }
-  #copyBtn {
-    background: #34a853;
-    margin-top: 8px;
-    display: none;
-  }
-  #cancelBtn, #stopBtn {
-    display: none;
-    margin-top: 8px;
-    background: transparent;
-    color: light-dark(#c5221f, #f28b82);
-    border: 1px solid currentColor;
-  }
-  #cancelBtn:disabled, #stopBtn:disabled {
-    background: transparent;
-    color: #9aa0a6;
-  }
-  #status, #chatStatus {
-    font-size: 12px;
-    color: #555;
-    margin: 8px 0;
-    min-height: 16px;
-  }
-  #warning, #chatWarning {
-    display: none;
-    font-size: 12px;
-    padding: 6px 8px;
-    margin: 0 0 8px;
-    border-radius: 6px;
-    background: light-dark(#fef3e0, #3a2f1a);
-    color: light-dark(#8a5300, #fdd663);
-    border: 1px solid light-dark(#f0c987, #6b5b2e);
-  }
-  #output {
-    flex: 1 1 auto;
-    width: 100%;
-    box-sizing: border-box;
-    min-height: 160px;
-    overflow-y: auto;
-    padding: 8px;
-    font-size: 13px;
-    line-height: 1.4;
-    border: 1px solid #ccc;
-    border-radius: 6px;
-    white-space: pre-wrap;
-    background: rgba(0,0,0,0.02);
-  }
-  body.popup #output, body.popup #chatLog {
-    max-height: 320px;
-  }
-  /* Chat */
-  #chatLog {
-    flex: 1 1 auto;
-    min-height: 160px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 8px;
-    box-sizing: border-box;
-    font-size: 13px;
-    line-height: 1.4;
-    border: 1px solid #ccc;
-    border-radius: 6px;
-    background: rgba(0,0,0,0.02);
-  }
-  .msg {
-    max-width: 85%;
-    padding: 6px 10px;
-    border-radius: 12px;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-  .msg.user {
-    align-self: flex-end;
-    background: #1a73e8;
-    color: white;
-    border-bottom-right-radius: 4px;
-  }
-  .msg.assistant {
-    align-self: flex-start;
-    background: light-dark(#f1f3f4, #3c4043);
-    border-bottom-left-radius: 4px;
-  }
-  .msg.streaming .msg-text:empty::before {
-    content: "…";
-  }
-  .msg-note {
-    display: block;
-    font-size: 11px;
-    font-style: italic;
-    opacity: 0.75;
-  }
-  .msg-note:empty {
-    display: none;
   }
   .sr-only {
     position: absolute;
@@ -192,75 +73,444 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  #chatInput {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-    margin: 8px 0;
-    padding: 6px 8px;
+  svg {
+    flex: none;
+  }
+
+  /* Generic controls */
+  button {
     font: inherit;
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .btn {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 12px;
     font-size: 13px;
-    border: 1px solid #ccc;
-    border-radius: 6px;
-    resize: vertical;
+    font-weight: 600;
+  }
+  .btn-primary {
+    border: none;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .btn-outline {
+    border: 1.5px solid currentColor;
+    background: transparent;
+  }
+  .btn-outline:hover:not(:disabled) {
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
+  .btn-danger {
+    color: var(--danger);
+  }
+  .btn-primary:disabled {
+    background: var(--disabled-bg);
+    color: var(--disabled-fg);
+  }
+  .btn-outline:disabled {
+    color: var(--disabled-fg);
+    border-style: dashed;
+  }
+
+  /* Top bar (proposal A) on the brand band, with the tabs (proposal C) */
+  .topbar {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px 0;
+    background: var(--brand);
+    color: var(--on-brand);
+  }
+  .topbar :focus-visible {
+    outline-color: var(--accent);
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+  }
+  .brand-row img {
+    display: block;
+    width: 28px;
+    height: 28px;
+  }
+  h1 {
+    flex: 1;
+    margin: 0;
+    font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 17px;
+    font-weight: 700;
   }
   #resetBtn {
-    width: auto;
-    margin-top: 6px;
-    padding: 2px 0;
-    font-size: 12px;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: 10px;
+    border: 1px solid var(--brand-border);
     background: transparent;
-    color: light-dark(#1a73e8, #8ab4f8);
+    color: var(--on-brand);
+  }
+  #resetBtn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--on-brand) 12%, transparent);
   }
   #resetBtn:disabled {
+    opacity: 0.45;
+    border-style: dashed;
+  }
+  /* New chat belongs to the Chat tab: it hides with the chat panel
+     (selectPanel() only re-renders the tabs). */
+  body:has(#chatPanel[hidden]) #resetBtn {
+    display: none !important;
+  }
+  .tabs {
+    display: flex;
+  }
+  .tabs button[role="tab"] {
+    flex: 1;
+    min-height: 40px;
+    padding: 10px;
+    border: none;
+    border-radius: 10px 10px 0 0;
     background: transparent;
-    color: #9aa0a6;
+    color: var(--on-brand-dim);
+    font-size: 13px;
+  }
+  .tabs button[role="tab"]:hover {
+    color: var(--on-brand);
+  }
+  .tabs button[role="tab"][aria-selected="true"] {
+    background: var(--bg);
+    color: var(--text);
+    font-weight: 700;
+  }
+  .tabs button[role="tab"]:focus-visible {
+    outline-offset: -4px;
+  }
+  .tabs button[role="tab"][aria-selected="true"]:focus-visible {
+    outline-color: var(--focus);
+  }
+
+  /* Tab panels: each fills the remaining height */
+  [role="tabpanel"] {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 14px;
+  }
+
+  #status, #chatStatus {
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--muted);
+    margin: 0;
+  }
+  #warning, #chatWarning {
+    display: none;
+    font-size: 12px;
+    line-height: 1.4;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--accent-soft-bg);
+    color: var(--accent-soft-fg);
+    border: 1px solid var(--accent-soft-border);
+  }
+
+  /* Chat */
+  #chatPanel {
+    gap: 10px;
+  }
+  #chatLog {
+    flex: 1 1 auto;
+    min-height: 160px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  body.popup #chatLog {
+    max-height: 320px;
+  }
+  .msg {
+    box-sizing: border-box;
+    max-width: 85%;
+    padding: 8px 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .msg.user {
+    align-self: flex-end;
+    border-radius: 14px 14px 4px 14px;
+    background: var(--user-bg);
+    color: var(--user-fg);
+  }
+  .msg.assistant {
+    align-self: flex-start;
+    border-radius: 14px 14px 14px 4px;
+    background: var(--asst-bg);
+    border: 1px solid var(--asst-border);
+    color: var(--text);
+  }
+  .msg.streaming .msg-text:empty::before {
+    content: "" / "…";
+    display: inline-block;
+    vertical-align: middle;
+    width: 5px;
+    height: 5px;
+    margin-right: 18px;
+    border-radius: 50%;
+    background: var(--dots);
+    box-shadow: 9px 0 0 var(--dots), 18px 0 0 var(--dots);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .msg.streaming .msg-text:empty::before {
+      animation: none;
+    }
+  }
+  .msg-note {
+    display: block;
+    font-size: 11px;
+    font-style: italic;
+    color: var(--muted);
+  }
+  .msg.user .msg-note {
+    color: inherit;
+  }
+  .msg-note:empty {
+    display: none;
+  }
+
+  /* Composer: one rounded field holding the question and the Ask/Stop slot */
+  #chatForm {
+    flex: none;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    margin: 0;
+    padding: 6px 6px 6px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  #chatForm:focus-within {
+    border-color: var(--focus);
+  }
+  #chatForm:has(#chatInput:disabled) {
+    background: var(--disabled-bg);
+  }
+  #chatInput {
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
+    field-sizing: content;
+    min-height: 44px;
+    max-height: 140px;
+    margin: 0;
+    padding: 6px 0;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.5;
+    border: none;
+    outline: none;
+    resize: none;
+    background: transparent;
+    color: var(--text);
+  }
+  #chatInput::placeholder {
+    color: var(--muted);
+  }
+  #chatInput:disabled {
+    color: var(--disabled-fg);
+    cursor: default;
+  }
+  #chatInput:disabled::placeholder {
+    color: var(--disabled-fg);
+  }
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: 12px;
+  }
+  #askBtn {
+    border: none;
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  #askBtn:disabled {
+    background: var(--disabled-bg);
+    color: var(--disabled-fg);
+  }
+  #chatForm:has(#chatInput:disabled) #askBtn:disabled {
+    background: var(--surface);
+  }
+  #stopBtn {
+    display: none;
+  }
+  .hint {
+    margin: 0;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Summary */
+  #summaryPanel {
+    gap: 10px;
+  }
+  .row {
+    display: flex;
+    gap: 6px;
+  }
+  .row label {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  select {
+    width: 100%;
+    height: 36px;
+    padding: 0 6px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 400;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+  }
+  #cancelBtn {
+    display: none;
+  }
+  #output {
+    flex: 1 1 auto;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 160px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 16px;
+    font-size: 13px;
+    line-height: 1.6;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  body.popup #output {
+    max-height: 320px;
+  }
+  #copyBtn {
+    display: none;
+    color: var(--copy);
   }
 </style>
 </head>
 <body>
-  <h1>Distila</h1>
+  <header class="topbar">
+    <div class="brand-row">
+      <img src="icons/icon48.png" width="28" height="28" alt="">
+      <h1>Distila</h1>
+      <button id="resetBtn" type="button" aria-label="New chat" title="New chat">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
 
-  <div class="tabs" role="tablist" aria-label="Distila">
-    <button id="chatTab" type="button" role="tab" aria-controls="chatPanel" aria-selected="true">Chat</button>
-    <button id="summaryTab" type="button" role="tab" aria-controls="summaryPanel" aria-selected="false" tabindex="-1">Summary</button>
-  </div>
+    <div class="tabs" role="tablist" aria-label="Distila">
+      <button id="chatTab" type="button" role="tab" aria-controls="chatPanel" aria-selected="true">Chat</button>
+      <button id="summaryTab" type="button" role="tab" aria-controls="summaryPanel" aria-selected="false" tabindex="-1">Summary</button>
+    </div>
+  </header>
 
   <section id="chatPanel" role="tabpanel" aria-labelledby="chatTab">
     <div id="chatStatus" aria-live="polite"></div>
     <div id="chatWarning"></div>
     <div id="chatLog" aria-label="Conversation"></div>
     <form id="chatForm">
-      <textarea id="chatInput" rows="2" maxlength="2000" placeholder="Ask about this page… (Enter to send, Shift+Enter for a new line)" aria-label="Question"></textarea>
-      <button id="askBtn" type="submit">Ask</button>
-      <button id="stopBtn" type="button">Stop</button>
-      <button id="resetBtn" type="button">New chat</button>
+      <textarea id="chatInput" rows="2" maxlength="2000" placeholder="Ask about this page…" aria-label="Question" aria-describedby="chatHint"></textarea>
+      <button id="askBtn" class="icon-btn" type="submit" aria-label="Ask" title="Ask">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </button>
+      <button id="stopBtn" class="icon-btn btn-outline btn-danger" type="button" aria-label="Stop" title="Stop">
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></svg>
+      </button>
     </form>
+    <p id="chatHint" class="hint">Enter to send · Shift+Enter for a new line</p>
   </section>
 
   <section id="summaryPanel" role="tabpanel" aria-labelledby="summaryTab" hidden>
     <div class="row">
-      <select id="typeSelect">
-        <option value="key-points" selected>Key points</option>
-        <option value="tldr">TL;DR</option>
-      </select>
-      <select id="lengthSelect">
-        <option value="short" selected>Short</option>
-        <option value="medium">Medium</option>
-        <option value="long">Long</option>
-      </select>
-      <select id="formatSelect">
-        <option value="markdown" selected>Markdown</option>
-        <option value="plain-text">Plain text</option>
-      </select>
+      <label>Type
+        <select id="typeSelect">
+          <option value="key-points" selected>Key points</option>
+          <option value="tldr">TL;DR</option>
+        </select>
+      </label>
+      <label>Length
+        <select id="lengthSelect">
+          <option value="short" selected>Short</option>
+          <option value="medium">Medium</option>
+          <option value="long">Long</option>
+        </select>
+      </label>
+      <label>Format
+        <select id="formatSelect">
+          <option value="markdown" selected>Markdown</option>
+          <option value="plain-text">Plain text</option>
+        </select>
+      </label>
     </div>
 
-    <button id="summarizeBtn">Summarize article</button>
-    <button id="cancelBtn">Cancel</button>
+    <button id="summarizeBtn" class="btn btn-primary">Summarize article</button>
+    <button id="cancelBtn" class="btn btn-outline btn-danger">Cancel</button>
     <div id="status" aria-live="polite"></div>
     <div id="warning"></div>
     <div id="output"></div>
-    <button id="copyBtn">Copy summary</button>
+    <button id="copyBtn" class="btn btn-outline">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+      <span class="btn-label">Copy summary</span>
+    </button>
   </section>
 
   <script src="common.js"></script>

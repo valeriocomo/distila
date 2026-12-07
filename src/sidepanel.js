@@ -19,6 +19,8 @@ const chatInput = document.getElementById('chatInput');
 const askBtn = document.getElementById('askBtn');
 const stopBtn = document.getElementById('stopBtn');
 const resetBtn = document.getElementById('resetBtn');
+// The copy button also holds an icon: its feedback only rewrites the label
+const copyLabelEl = copyBtn.querySelector('.btn-label');
 
 // The panel is only a view: the summarization runs in the offscreen document
 // (see offscreen.js), which queues jobs and survives the panel closing and
@@ -297,11 +299,11 @@ function renderSummary() {
   setWarning(job && job.status !== 'error' && !isStarting ? job.warning : null);
   // Rewriting identical text would drop the user's selection in the summary
   if (outputEl.textContent !== output) outputEl.textContent = output;
-  copyBtn.style.display = output ? 'block' : 'none';
+  copyBtn.style.display = output ? 'flex' : 'none';
   summarizeBtn.disabled = !canStart;
   // Hiding the focused Cancel would drop keyboard focus to the page body
   if (!canCancel && document.activeElement === cancelBtn) summarizeBtn.focus();
-  cancelBtn.style.display = canCancel ? 'block' : 'none';
+  cancelBtn.style.display = canCancel ? 'flex' : 'none';
   cancelBtn.disabled = cancelling.has(tabId);
   setStatus(status);
 }
@@ -361,10 +363,10 @@ function renderChat() {
   chatInput.disabled = !url || chatAvailability === 'no-api' || chatAvailability === 'unavailable';
   // Hiding the focused Stop would drop keyboard focus to the page body
   if (!canStop && document.activeElement === stopBtn) chatInput.focus();
-  askBtn.style.display = canStop ? 'none' : 'block';
-  stopBtn.style.display = canStop ? 'block' : 'none';
+  askBtn.style.display = canStop ? 'none' : 'flex';
+  stopBtn.style.display = canStop ? 'flex' : 'none';
   stopBtn.disabled = chatCancelling.has(tabId);
-  resetBtn.style.display = chat?.messages?.length ? 'inline-block' : 'none';
+  resetBtn.style.display = chat?.messages?.length ? 'flex' : 'none';
   resetBtn.disabled = active || isStarting;
   setChatStatus(status);
 }
@@ -655,8 +657,8 @@ copyBtn.addEventListener('click', async () => {
     // One pending reset at a time: the panel is long-lived, so a label left
     // at 'Copied' by overlapping clicks would stick for every later summary.
     clearTimeout(copyTimer);
-    copyBtn.textContent = 'Copied ✔';
-    copyTimer = setTimeout(() => (copyBtn.textContent = COPY_LABEL), 1500);
+    copyLabelEl.textContent = 'Copied';
+    copyTimer = setTimeout(() => (copyLabelEl.textContent = COPY_LABEL), 1500);
   } catch (err) {
     setStatus(`Unable to copy: ${err.message || err}`);
   }
